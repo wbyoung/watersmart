@@ -10,7 +10,10 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import (
+    async_create_clientsession,
+    async_get_clientsession,
+)
 import voluptuous as vol
 
 from .client import AuthenticationError, WaterSmartClient
@@ -40,9 +43,15 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
         InvalidAuth: For authentication errors.
     """
 
-    session = async_get_clientsession(hass)
+    hostname = data[CONF_HOST]
+    ebmud = hostname.lower() == "ebmud"
+    session = (
+        async_create_clientsession(hass, auto_cleanup=False)
+        if ebmud
+        else async_get_clientsession(hass)
+    )
     client = WaterSmartClient(
-        data[CONF_HOST], data[CONF_USERNAME], data[CONF_PASSWORD], session=session
+        hostname, data[CONF_USERNAME], data[CONF_PASSWORD], session=session
     )
 
     try:
@@ -52,6 +61,9 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
         raise CannotConnect from error
     except AuthenticationError as error:
         raise InvalidAuth from error
+    finally:
+        if ebmud:
+            session.detach()
 
     if not account_number:
         raise InvalidAuth
