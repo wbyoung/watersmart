@@ -229,9 +229,15 @@ class WaterSmartClient:
         # An existing CAS session can return an assertion without a password form.
         form = page.select_one('form:has(input[type="hidden"][name="SAMLResponse"])')
         if form is None:
-            page, response_url = await self._submit_ebmud_credentials(page, response.url)
-            form = page.select_one('form:has(input[type="hidden"][name="SAMLResponse"])')
-            if form is None and page.select_one('input[type="password"][name="upassword"]'):
+            page, response_url = await self._submit_ebmud_credentials(
+                page, response.url
+            )
+            form = page.select_one(
+                'form:has(input[type="hidden"][name="SAMLResponse"])'
+            )
+            if form is None and page.select_one(
+                'input[type="password"][name="upassword"]'
+            ):
                 raise AuthenticationError
         else:
             response_url = response.url
