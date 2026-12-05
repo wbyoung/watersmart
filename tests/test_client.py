@@ -233,6 +233,36 @@ async def test_ebmud_already_at_dashboard_after_callback(
     assert mock_aiohttp_session.get.await_count == 1
 
 
+async def test_ebmud_reuses_authenticated_dashboard(
+    mock_aiohttp_session, fixture_loader
+):
+    mock_aiohttp_session.get.return_value = _response(
+        _EBMUD_HOME, html=fixture_loader.login_success_html
+    )
+    client = WaterSmartClient(hostname="ebmud", username="test-user", password="test")  # noqa: S106
+
+    assert await client.async_get_account_number() == "1234567-8900"
+    mock_aiohttp_session.post.assert_not_awaited()
+
+
+async def test_ebmud_reuses_cas_session(mock_aiohttp_session, fixture_loader):
+    mock_aiohttp_session.get.return_value = _response(
+        f"{_EBMUD_CAS}/saml/auth", html=_SAML_FORM
+    )
+    mock_aiohttp_session.post.return_value = _response(
+        _EBMUD_HOME, method="POST", html=fixture_loader.login_success_html
+    )
+    client = WaterSmartClient(hostname="ebmud", username="test-user", password="test")  # noqa: S106
+
+    assert await client.async_get_account_number() == "1234567-8900"
+    mock_aiohttp_session.post.assert_awaited_once_with(
+        URL(_EBMUD_CALLBACK),
+        data={"SAMLResponse": "test-assertion", "RelayState": "test-state"},
+        headers=ANY,
+        allow_redirects=False,
+    )
+
+
 async def test_login_success(hass: HomeAssistant, mock_aiohttp_session, fixture_loader):
     mock_aiohttp_session.post.return_value.text.return_value = (
         fixture_loader.login_success_html

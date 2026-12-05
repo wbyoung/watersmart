@@ -218,37 +218,26 @@ class WaterSmartClient:
         response = await self._follow_ebmud_redirects(response)
         response.raise_for_status()
         page = BeautifulSoup(await response.text(), "html.parser")
-        form = page.select_one(
-            'form:has(input[name="username"]):has(input[type="password"][name="upassword"])'
-        )
-        if (
-            response.url.origin() != _EBMUD_CAS
-            or form is None
-            or response.url.join(URL(str(form.get("action", "")))) != _EBMUD_LOGIN
+        if response.url.origin() == _EBMUD_WATERSMART and page.select_one(
+            "#account-navigation"
         ):
+            return page
+        if response.url.origin() != _EBMUD_CAS:
             msg = "Unexpected EBMUD sign-in form"
             raise ScrapeError(msg)
 
-        credentials = _hidden_fields(form)
-        credentials.update(username=self._username, upassword=self._password)
-        response = await session.post(
-            _EBMUD_LOGIN,
-            data=credentials,
-            headers={
-                **_DEFAULT_HEADERS,
-                "Origin": str(_EBMUD_CAS),
-                "Referer": str(response.url.with_query(None)),
-            },
-            allow_redirects=False,
-        )
-        response.raise_for_status()
-        page = BeautifulSoup(await response.text(), "html.parser")
+        # An existing CAS session can return an assertion without a password form.
         form = page.select_one('form:has(input[type="hidden"][name="SAMLResponse"])')
-        if form is None and page.select_one('input[type="password"][name="upassword"]'):
-            raise AuthenticationError
+        if form is None:
+            page, response_url = await self._submit_ebmud_credentials(page, response.url)
+            form = page.select_one('form:has(input[type="hidden"][name="SAMLResponse"])')
+            if form is None and page.select_one('input[type="password"][name="upassword"]'):
+                raise AuthenticationError
+        else:
+            response_url = response.url
         if (
             form is None
-            or response.url.join(URL(str(form.get("action", "")))) != _EBMUD_CALLBACK
+            or response_url.join(URL(str(form.get("action", "")))) != _EBMUD_CALLBACK
         ):
             msg = "Unexpected EBMUD SAML response"
             raise ScrapeError(msg)
@@ -274,6 +263,31 @@ class WaterSmartClient:
             response.raise_for_status()
             page = BeautifulSoup(await response.text(), "html.parser")
         return page
+
+    async def _submit_ebmud_credentials(
+        self, page: BeautifulSoup, url: URL
+    ) -> tuple[BeautifulSoup, URL]:
+        form = page.select_one(
+            'form:has(input[name="username"]):has(input[type="password"][name="upassword"])'
+        )
+        if form is None or url.join(URL(str(form.get("action", "")))) != _EBMUD_LOGIN:
+            msg = "Unexpected EBMUD sign-in form"
+            raise ScrapeError(msg)
+
+        credentials = _hidden_fields(form)
+        credentials.update(username=self._username, upassword=self._password)
+        response = await self._session.post(
+            _EBMUD_LOGIN,
+            data=credentials,
+            headers={
+                **_DEFAULT_HEADERS,
+                "Origin": str(_EBMUD_CAS),
+                "Referer": str(url.with_query(None)),
+            },
+            allow_redirects=False,
+        )
+        response.raise_for_status()
+        return BeautifulSoup(await response.text(), "html.parser"), response.url
 
     async def _follow_ebmud_redirects(
         self, response: aiohttp.ClientResponse
