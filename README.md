@@ -56,6 +56,31 @@ Follow the instructions to configure the integration.
 * _Username_: Your email address used to log in.
 * _Password_: Your password used to log in.
 
+### Known providers
+
+WaterSmart portals are typically hosted at `https://<hostname>.watersmart.com/`.
+The _Host_ setting is the `<hostname>` portion. If your utility uses a different
+login flow (for example, SSO/SAML through the utility's own website), this
+integration may not work.
+
+Reported working:
+
+- Austin, TX — `austintx` (<https://austintx.watersmart.com/>)
+- Bend, OR — `bendoregon` (<https://bendoregon.watersmart.com/>)
+- Hendersonville, NC — `hrwnc` (<https://hrwnc.watersmart.com/>)
+- Milpitas, CA — `milpitas` (<https://milpitas.watersmart.com/>)
+
+Other utilities reported to use WaterSmart/VertexOne (portal hostname may vary;
+confirm your portal URL):
+
+- Texas: University Park, Seabrook, Horseshoe Bay, Mansfield, SouthWest Water Company (Texas Water Co)
+- California: East Bay MUD (EBMUD), Santa Barbara, Cotati, Buena Park, Oceanside, Santa Rosa, Santa Cruz
+- Florida: Pinellas County, Miami Springs, Gainesville (GRU)
+- Colorado / Mountain West: Fort Collins, Thornton, Brighton; Tempe, AZ
+- Other: Broken Arrow, OK; Billings, MT; Crystal Lake, IL; Winston-Salem, NC; EPCOR USA
+
+Source: [Home Assistant community thread](https://community.home-assistant.io/t/watersmart-utility-portal-home-assistant-via-mqtt-austin-water-others/1005474/5). If your provider works, please comment on [issue #28](https://github.com/wbyoung/watersmart/issues/28).
+
 ## Sensors
 
 ### `sensor.watersmart_<host>_most_recent_full_day_usage`
