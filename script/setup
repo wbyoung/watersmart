@@ -5,14 +5,16 @@ set -e
 cd "$(dirname "$0")/.."
 
 PYTHON="python3"
+UV_VENV_FLAGS=""
 
 if [ -x "$(command -v python3.13)" ]; then
   PYTHON="python3.13"
+  UV_VENV_FLAGS="--python 3.13"
 fi
 
 if [ ! -n "$VIRTUAL_ENV" ]; then
   if [ -x "$(command -v uv)" ]; then
-    uv venv venv
+    uv venv venv ${UV_VENV_FLAGS}
   else
     $PYTHON -m venv venv
   fi
