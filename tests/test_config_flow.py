@@ -10,7 +10,8 @@ from custom_components.watersmart.client import AuthenticationError
 from custom_components.watersmart.const import DOMAIN
 
 
-async def test_successful_flow(hass: HomeAssistant, mock_watersmart_client):
+@pytest.mark.parametrize("host", ["test", "ebmud"])
+async def test_successful_flow(hass: HomeAssistant, mock_watersmart_client, host):
     """Test we get the form."""
 
     await setup.async_setup_component(hass, "persistent_notification", {})
@@ -27,16 +28,16 @@ async def test_successful_flow(hass: HomeAssistant, mock_watersmart_client):
         configured_result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             {
-                "host": "test",
+                "host": host,
                 "username": "test@home-assistant.io",
                 "password": "Passw0rd",
             },
         )
 
     assert configured_result["type"] == "create_entry"
-    assert configured_result["title"] == "test (test@home-assistant.io)"
+    assert configured_result["title"] == f"{host} (test@home-assistant.io)"
     assert configured_result["data"] == {
-        "host": "test",
+        "host": host,
         "username": "test@home-assistant.io",
         "password": "Passw0rd",
     }
