@@ -64,6 +64,7 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     finally:
         if ebmud:
             session.detach()
+            await session.close()
 
     if not account_number:
         raise InvalidAuth
